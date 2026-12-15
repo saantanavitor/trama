@@ -289,7 +289,7 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
               <>
                 <span className="separador" />
                 <button className="atencao" title={`${emAtencao.length} agente(s) esperando você — clique para focar o próximo`} onClick={focarAtencao}>
-                  {emAtencao.length} {ROTULOS.atencao}
+                  {emAtencao.length} {emAtencao.length === 1 ? ROTULOS.atencao : 'precisam de você'}
                 </button>
               </>
             )}
