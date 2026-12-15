@@ -64,6 +64,8 @@ button:disabled { opacity: .45; }
 .ferramentas { display: flex; align-items: center; gap: 2px; margin-right: auto; }
 .grupo { display: inline-flex; align-items: center; gap: 2px; }
 .separador { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--traco); }
+.atencao { color: var(--alerta); background: var(--alerta-fundo); font-weight: 600; }
+.atencao:hover { background: color-mix(in srgb, var(--alerta-fundo) 70%, var(--alerta) 18%); }
 .area { position: relative; flex: 1; min-height: 0; }
 
 /* ---- janelas ---- */

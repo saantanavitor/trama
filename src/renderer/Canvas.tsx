@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ConnectionMode, ReactFlow, useNodesState, useReactFlow, useViewport, type Edge, type NodeChangeset,
 } from '@xyflow/react';
-import type { NoSalvo, Quadro, Troca } from '../tipos.ts';
-import { Acoes, corDe, focarNo, Icone, type NoTrama } from './comum.tsx';
+import type { Estado, NoSalvo, Quadro, Troca } from '../tipos.ts';
+import { Acoes, corDe, focarNo, Icone, ROTULOS, type NoTrama } from './comum.tsx';
 import { NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
 import { Conversa } from './Conversa.tsx';
 import { Ligacao, NoNota, NoTerminal, type LinhaTrama } from './Nos.tsx';
@@ -72,7 +72,9 @@ function ladrilhar(nos: NoTrama[], linhasAtuais: Edge[], largura: number, altura
   return { rets, visao: zoom > 0.995 ? { x: 0, y: 0, zoom: 1 } : { x: (largura - maxX * zoom) / 2, y: (altura - maxY * zoom) / 2, zoom } };
 }
 
-export function Canvas({ workspace, inicial, trocasIniciais, alvo }: { workspace: string; inicial: Quadro; trocasIniciais: Troca[]; alvo: { id: string } | null }) {
+export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
+  workspace: string; inicial: Quadro; trocasIniciais: Troca[]; alvo: { id: string } | null; agentes: { id: string; estado: Estado }[];
+}) {
   const flow = useReactFlow<NoTrama>();
   const { zoom } = useViewport();
   const [nos, setNos, aplicarNos] = useNodesState<NoTrama>(inicial.nos.map(paraFlow));
@@ -155,6 +157,16 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo }: { workspace
     });
     if (id) setTimeout(() => focarNo(id), 60);
   }, [flow]);
+  // ---- agentes esperando aprovação no terminal deles
+  const emAtencao = useMemo(() => agentes.filter(a => a.estado === 'atencao').map(a => a.id), [agentes]);
+  const ultimoFoco = useRef<string | null>(null);
+  const focarAtencao = useCallback(() => {
+    if (!emAtencao.length) return;
+    const i = emAtencao.indexOf(ampliado ?? ultimoFoco.current ?? '');
+    const alvo = emAtencao[(i + 1) % emAtencao.length]!;
+    ultimoFoco.current = alvo;
+    ampliar(alvo);
+  }, [emAtencao, ampliado, ampliar]);
   useEffect(() => {
     if (!alvo) return;
     const { id } = alvo;
@@ -203,8 +215,8 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo }: { workspace
     setTimeout(() => focarNo(ultimo), 250);
   };
   function adicionar(tipo: NoSalvo['tipo'], de?: string, pos?: { x: number; y: number }) {
-    const agentes = atuais.current.nos.filter(n => n.type === 'agente');
-    const origem = de ?? agentes.find(n => n.selected)?.id ?? (agentes.length === 1 ? agentes[0]!.id : undefined);
+    const agentesNoCanvas = atuais.current.nos.filter(n => n.type === 'agente');
+    const origem = de ?? agentesNoCanvas.find(n => n.selected)?.id ?? (agentesNoCanvas.length === 1 ? agentesNoCanvas[0]!.id : undefined);
     const novo = criar(tipo, pos);
     inserir([novo], origem && (de || tipo === 'nota') ? [[origem, novo.id]] : []);
   }
@@ -271,6 +283,14 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo }: { workspace
                   <button title="Ver tudo" onClick={() => void flow.fitView({ padding: 0.03, maxZoom: 1, duration: 180 })}>{Math.round(zoom * 100)}%</button>
                   <button aria-label="Aumentar" title="Aumentar" onClick={() => void flow.zoomIn()}><Icone nome="mais" /></button>
                 </span>
+              </>
+            )}
+            {emAtencao.length > 0 && (
+              <>
+                <span className="separador" />
+                <button className="atencao" title={`${emAtencao.length} agente(s) esperando você — clique para focar o próximo`} onClick={focarAtencao}>
+                  {emAtencao.length} {ROTULOS.atencao}
+                </button>
               </>
             )}
           </div>}

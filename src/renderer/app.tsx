@@ -48,11 +48,12 @@ function App({ inicial }: { inicial: Panorama }) {
     );
   }
   const escolher = (nome: string) => setPanorama(p => ({ ...p, atual: nome }));
+  const agentes = panorama.workspaces.find(w => w.nome === atual)?.agentes ?? [];
   return (
     <div className="app">
       <Lateral panorama={panorama} aoEscolher={escolher} aoIrPara={(workspace, id) => { escolher(workspace); setAlvo({ workspace, id }); }} />
       {aberto?.nome === atual
-        ? <ReactFlowProvider key={atual}><Canvas workspace={atual} inicial={aberto.quadro} trocasIniciais={aberto.trocas} alvo={alvo?.workspace === atual ? alvo : null} /></ReactFlowProvider>
+        ? <ReactFlowProvider key={atual}><Canvas workspace={atual} inicial={aberto.quadro} trocasIniciais={aberto.trocas} alvo={alvo?.workspace === atual ? alvo : null} agentes={agentes} /></ReactFlowProvider>
         : <main />}
     </div>
   );
