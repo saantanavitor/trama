@@ -48,7 +48,7 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
         if (e.type === 'keydown') { window.trama.copiar(term.getSelection()); term.clearSelection(); }
         return false;
       }
-      if (e.ctrlKey && !e.altKey && letra === 'v') return false; // decide no evento "paste" abaixo: texto vira colagem, imagem vira Ctrl+V cru
+      if (e.ctrlKey && !e.altKey && letra === 'v') return false; // deixa o navegador colar
       if (e.key === 'Enter' && e.shiftKey) { // nova linha no Claude Code
         e.preventDefault();
         if (e.type === 'keydown') window.trama.digitar(id, '\x1b\r');
@@ -56,17 +56,6 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
       }
       return true;
     });
-
-    // Área de transferência sem texto (ex.: uma imagem): o xterm não tem o que colar, então
-    // o Claude Code nunca saberia que apertaram Ctrl+V. Repassamos a tecla crua, como um
-    // terminal de verdade faria, pro próprio Claude Code ler a imagem da área de transferência.
-    const textareaDoTermo = () => el.querySelector<HTMLTextAreaElement>('textarea.xterm-helper-textarea');
-    const aoColar = (e: ClipboardEvent) => {
-      if (e.clipboardData?.getData('text/plain')) return; // tem texto: deixa o xterm colar normalmente
-      e.preventDefault();
-      window.trama.digitar(id, '\x16');
-    };
-    textareaDoTermo()?.addEventListener('paste', aoColar);
 
     // O que chega antes da resposta de abrir() já está incluído no histórico.
     let vivo = true, pronto = false;
@@ -86,11 +75,7 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
     let quadro = 0;
     const obs = new ResizeObserver(() => { cancelAnimationFrame(quadro); quadro = requestAnimationFrame(() => ajuste.fit()); });
     obs.observe(el);
-    return () => {
-      vivo = false; parar(); obs.disconnect(); cancelAnimationFrame(quadro);
-      textareaDoTermo()?.removeEventListener('paste', aoColar);
-      term.dispose();
-    };
+    return () => { vivo = false; parar(); obs.disconnect(); cancelAnimationFrame(quadro); term.dispose(); };
   }, [id]);
   return (
     <div className="terminal nodrag nopan nowheel">
