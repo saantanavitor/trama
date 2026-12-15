@@ -48,7 +48,7 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
         if (e.type === 'keydown') { window.trama.copiar(term.getSelection()); term.clearSelection(); }
         return false;
       }
-      if (e.ctrlKey && !e.altKey && letra === 'v') return false; // deixa o navegador colar
+      if (e.ctrlKey && !e.altKey && letra === 'v') return false; // decide no evento "paste" abaixo: texto cola normal, imagem vira Alt+V pro Claude Code
       if (e.key === 'Enter' && e.shiftKey) { // nova linha no Claude Code
         e.preventDefault();
         if (e.type === 'keydown') window.trama.digitar(id, '\x1b\r');
@@ -56,6 +56,19 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
       }
       return true;
     });
+
+    // No Windows, o Claude Code usa Alt+V (não Ctrl+V) pra colar imagem — Ctrl+V quase sempre
+    // está ocupado colando texto em qualquer terminal, então ele evita esse conflito de propósito.
+    // Com uma imagem na área de transferência (sem texto), traduzimos Ctrl+V pra Alt+V: mandamos
+    // a mesma sequência de bytes (ESC + "v", o jeito padrão de um terminal codificar Alt+tecla)
+    // pro Claude Code, que então lê a imagem da área de transferência sozinho.
+    const textareaDoTermo = () => el.querySelector<HTMLTextAreaElement>('textarea.xterm-helper-textarea');
+    const aoColar = (e: ClipboardEvent) => {
+      if (e.clipboardData?.getData('text/plain')) return; // tem texto: deixa o xterm colar normalmente
+      e.preventDefault();
+      window.trama.digitar(id, '\x1bv');
+    };
+    textareaDoTermo()?.addEventListener('paste', aoColar);
 
     // O que chega antes da resposta de abrir() já está incluído no histórico.
     let vivo = true, pronto = false;
@@ -75,7 +88,11 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
     let quadro = 0;
     const obs = new ResizeObserver(() => { cancelAnimationFrame(quadro); quadro = requestAnimationFrame(() => ajuste.fit()); });
     obs.observe(el);
-    return () => { vivo = false; parar(); obs.disconnect(); cancelAnimationFrame(quadro); term.dispose(); };
+    return () => {
+      vivo = false; parar(); obs.disconnect(); cancelAnimationFrame(quadro);
+      textareaDoTermo()?.removeEventListener('paste', aoColar);
+      term.dispose();
+    };
   }, [id]);
   return (
     <div className="terminal nodrag nopan nowheel">
