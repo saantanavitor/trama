@@ -150,6 +150,10 @@ dialog h2 { margin-bottom: 14px; font-size: 16px; font-weight: 600; overflow-wra
 .formulario p { margin-top: 8px; color: var(--suave); }
 p.erro { margin-top: 8px; color: var(--alerta); }
 .botoes { display: flex; justify-content: flex-end; gap: 6px; margin-top: 18px; }
+.atalhos { display: grid; grid-template-columns: auto 1fr; gap: 12px 16px; align-items: center; }
+.atalhos dt { white-space: nowrap; }
+.atalhos dd { color: var(--suave); }
+kbd { padding: 2px 6px; border-radius: 4px; background: var(--toque); outline: 1px solid var(--traco); font: 12px/1.4 inherit; }
 
 /* ---- telas vazias ---- */
 .vazio { position: absolute; inset: 0; display: grid; place-items: center; height: 100%; padding-bottom: 8vh; z-index: 4; }

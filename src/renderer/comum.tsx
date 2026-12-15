@@ -17,7 +17,7 @@ export const ROTULOS: Record<Estado, string> = {
 /** Ícones nativos do Windows (Segoe Fluent Icons). */
 const GLIFOS = {
   mais: '', fechar: '', reiniciar: '', opcoes: '', terminal: '', nota: '', agente: '',
-  ampliar: '', reduzir: '', organizar: '', menos: '', conversa: '',
+  ampliar: '', reduzir: '', organizar: '', menos: '', conversa: '', ajuda: '',
 };
 export const Icone = ({ nome }: { nome: keyof typeof GLIFOS }) => <span className="icone" aria-hidden="true">{GLIFOS[nome]}</span>;
 

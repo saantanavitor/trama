@@ -3,7 +3,7 @@ import {
   ConnectionMode, ReactFlow, useNodesState, useReactFlow, useViewport, type Edge, type NodeChangeset,
 } from '@xyflow/react';
 import type { Estado, NoSalvo, Quadro, Troca } from '../tipos.ts';
-import { Acoes, corDe, focarNo, Icone, ROTULOS, type NoTrama } from './comum.tsx';
+import { Acoes, corDe, Dialogo, focarNo, Icone, ROTULOS, type NoTrama } from './comum.tsx';
 import { NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
 import { Conversa } from './Conversa.tsx';
 import { Ligacao, NoNota, NoTerminal, type LinhaTrama } from './Nos.tsx';
@@ -85,6 +85,7 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
   const [conversa, setConversa] = useState<string | null>(null);
   const [solto, setSolto] = useState<{ de: string; x: number; y: number } | null>(null);
   const [adicionando, setAdicionando] = useState<{ x: number; y: number } | null>(null);
+  const [ajuda, setAjuda] = useState(false);
   useEffect(() => {
     if (!adicionando) return;
     const fechar = (e: Event) => { if (!(e instanceof KeyboardEvent) || e.key === 'Escape') setAdicionando(null); };
@@ -301,6 +302,7 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
             )}
           </div>}
           {ampliado && <button onClick={() => ampliar(ampliado)}><Icone nome="reduzir" />Voltar ao canvas</button>}
+          {nos.length > 0 && <button title="Atalhos do terminal" onClick={() => setAjuda(true)}><Icone nome="ajuda" />Ajuda</button>}
         </header>
         <div className="area" ref={area}>
           <ReactFlow nodes={desenhados} edges={desenhadas} nodeTypes={tiposDeNo} edgeTypes={tiposDeLinha} onNodesChange={aoMudarNos}
@@ -341,6 +343,15 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
               adicionar('nota', solto.de, flow.screenToFlowPosition({ x: solto.x, y: solto.y }));
             }}>Nova nota ligada</button>
           </div>
+        )}
+        {ajuda && (
+          <Dialogo titulo="Atalhos do terminal" aoFechar={() => setAjuda(false)}>
+            <dl className="atalhos">
+              <dt><kbd>Shift</kbd> + <kbd>Enter</kbd></dt><dd>Nova linha sem enviar</dd>
+              <dt><kbd>Ctrl</kbd> + <kbd>C</kbd></dt><dd>Copia o texto selecionado</dd>
+              <dt><kbd>Ctrl</kbd> + <kbd>V</kbd></dt><dd>Cola no terminal</dd>
+            </dl>
+          </Dialogo>
         )}
       </main>
     </Acoes.Provider>
