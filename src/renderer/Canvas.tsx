@@ -260,9 +260,21 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo }: { workspace
               const r = e.currentTarget.getBoundingClientRect();
               setAdicionando(adicionando ? null : { x: r.left, y: r.bottom + 4 });
             }}><Icone nome="mais" />Adicionar</button>
+            {!auto && !ampliado && (
+              <button title="Ajusta todos os itens ao tamanho da janela" onClick={() => setAuto(true)}><Icone nome="organizar" />Organizar</button>
+            )}
+            {!ampliado && (
+              <>
+                <span className="separador" />
+                <span className="grupo" role="group" aria-label="Zoom">
+                  <button aria-label="Diminuir" title="Diminuir" onClick={() => void flow.zoomOut()}><Icone nome="menos" /></button>
+                  <button title="Ver tudo" onClick={() => void flow.fitView({ padding: 0.03, maxZoom: 1, duration: 180 })}>{Math.round(zoom * 100)}%</button>
+                  <button aria-label="Aumentar" title="Aumentar" onClick={() => void flow.zoomIn()}><Icone nome="mais" /></button>
+                </span>
+              </>
+            )}
           </div>}
           {ampliado && <button onClick={() => ampliar(ampliado)}><Icone nome="reduzir" />Voltar ao canvas</button>}
-          {!auto && !ampliado && nos.length > 0 && <button title="Ajusta todos os itens ao tamanho da janela" onClick={() => setAuto(true)}><Icone nome="organizar" />Organizar</button>}
         </header>
         <div className="area" ref={area}>
           <ReactFlow nodes={desenhados} edges={desenhadas} nodeTypes={tiposDeNo} edgeTypes={tiposDeLinha} onNodesChange={aoMudarNos}
@@ -283,13 +295,6 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo }: { workspace
             }} />
           {!nos.length && (
             <div className="vazio"><button className="principal" autoFocus onClick={() => adicionar('agente')}>Criar orquestrador</button></div>
-          )}
-          {nos.length > 0 && !ampliado && (!auto || Math.abs(zoom - 1) > 0.005) && (
-            <div className="zoom" role="group" aria-label="Zoom">
-              <button aria-label="Diminuir" title="Diminuir" onClick={() => void flow.zoomOut()}><Icone nome="menos" /></button>
-              <button title="Ver tudo" onClick={() => void flow.fitView({ padding: 0.03, maxZoom: 1, duration: 180 })}>{Math.round(zoom * 100)}%</button>
-              <button aria-label="Aumentar" title="Aumentar" onClick={() => void flow.zoomIn()}><Icone nome="mais" /></button>
-            </div>
           )}
           {ca && cb && !ampliado && (
             <Conversa a={ca} b={cb} trocas={porPar.get(par(ca.id, cb.id)) ?? []} aoFechar={() => setConversa(null)}

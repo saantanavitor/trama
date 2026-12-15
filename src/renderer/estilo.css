@@ -61,7 +61,9 @@ button:disabled { opacity: .45; }
 .topo h1 { min-width: 0; margin-right: 12px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topo button { flex: none; display: flex; align-items: center; gap: 6px; }
 .topo .icone { font-size: 11px; }
-.ferramentas { display: flex; margin-right: auto; }
+.ferramentas { display: flex; align-items: center; gap: 2px; margin-right: auto; }
+.grupo { display: inline-flex; align-items: center; gap: 2px; }
+.separador { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--traco); }
 .area { position: relative; flex: 1; min-height: 0; }
 
 /* ---- janelas ---- */
@@ -116,9 +118,6 @@ input.nome { width: 12em; border: 0; border-radius: 4px; background: var(--toque
 .ver-conversa .icone { font-size: 12px; }
 
 /* ---- flutuantes ---- */
-.zoom { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; background: var(--janela); border-radius: 6px; outline: 1px solid var(--traco); z-index: 5; }
-.zoom button { padding: 5px 8px; }
-.zoom .icone { font-size: 11px; }
 .conversa { position: absolute; top: 0; right: 0; bottom: 0; width: 380px; max-width: 90%; display: flex; flex-direction: column; background: var(--moldura); border-left: 1px solid var(--traco); box-shadow: -8px 0 24px #00000038; z-index: 10; }
 .conversa > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 10px 16px; }
 .conversa h2 { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
