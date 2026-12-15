@@ -142,6 +142,7 @@ export class Workspaces {
       if (existsSync(nota)) renameSync(nota, this.arquivoNota(w, novo));
       delete w.sessoes[n.id];
       n.id = novo;
+      if (n.criadoPor) n.criadoPor = trocas.get(n.criadoPor) ?? n.criadoPor;
     }
     for (const c of w.quadro.conexoes) {
       c.de = trocas.get(c.de) ?? c.de;
