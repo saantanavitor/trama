@@ -157,6 +157,12 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
     });
     if (id) setTimeout(() => focarNo(id), 60);
   }, [flow]);
+  useEffect(() => {
+    if (!ampliado) return;
+    const fechar = (e: KeyboardEvent) => { if (e.key === 'Escape') ampliar(ampliadoRef.current); };
+    addEventListener('keydown', fechar);
+    return () => removeEventListener('keydown', fechar);
+  }, [ampliado, ampliar]);
   // ---- agentes esperando aprovação no terminal deles
   const emAtencao = useMemo(() => agentes.filter(a => a.estado === 'atencao').map(a => a.id), [agentes]);
   const ultimoFoco = useRef<string | null>(null);
