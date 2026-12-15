@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Terminal as XTerm } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import type { Estado } from '../tipos.ts';
@@ -29,6 +29,7 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
   const caixa = useRef<HTMLDivElement>(null);
   const avisar = useRef(aoAbrir);
   avisar.current = aoAbrir;
+  const [abrindo, setAbrindo] = useState(true);
   useEffect(() => {
     const el = caixa.current!;
     const term = new XTerm({
@@ -64,10 +65,11 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
       if (!vivo) return;
       pronto = true;
       avisar.current(estado);
+      setAbrindo(false);
       // Ao reler um histórico, o emulador responderia de novo a consultas antigas; só ligamos a entrada depois.
       if (novo) ligarEntrada();
       term.write(historico, novo ? undefined : ligarEntrada);
-    }, e => { if (vivo) { term.write(`Não foi possível abrir: ${e.message}`); avisar.current('encerrado'); } });
+    }, e => { if (vivo) { setAbrindo(false); term.write(`Não foi possível abrir: ${e.message}`); avisar.current('encerrado'); } });
     term.onResize(({ cols, rows }) => window.trama.redimensionar(id, cols, rows));
 
     let quadro = 0;
@@ -75,5 +77,10 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
     obs.observe(el);
     return () => { vivo = false; parar(); obs.disconnect(); cancelAnimationFrame(quadro); term.dispose(); };
   }, [id]);
-  return <div className="terminal nodrag nopan nowheel"><div ref={caixa} /></div>;
+  return (
+    <div className="terminal nodrag nopan nowheel">
+      <div ref={caixa} />
+      {abrindo && <div className="abrindo">abrindo…</div>}
+    </div>
+  );
 }

@@ -91,7 +91,8 @@ input.nome { width: 12em; border: 0; border-radius: 4px; background: var(--toque
 .acoes .icone { font-size: 12px; }
 .confirmar { margin-left: auto; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
 .confirmar button { padding: 3px 8px; }
-.terminal { flex: 1; min-height: 0; padding: 8px 2px 8px 12px; background: var(--tela); border-radius: 0 0 7px 7px; overflow: hidden; cursor: text; }
+.terminal { position: relative; flex: 1; min-height: 0; padding: 8px 2px 8px 12px; background: var(--tela); border-radius: 0 0 7px 7px; overflow: hidden; cursor: text; }
+.abrindo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--tela); color: var(--suave); border-radius: 0 0 7px 7px; pointer-events: none; }
 .terminal > div { height: 100%; }
 .terminal .xterm, .terminal .xterm .xterm-viewport, .terminal .xterm .xterm-scrollable-element { background-color: var(--tela); }
 .terminal .xterm .xterm-viewport { overflow-y: hidden; }
