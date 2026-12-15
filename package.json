@@ -8,6 +8,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
+    "dist": "node build.mjs && electron-builder",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test testes/mensageiro.test.ts"
   },
@@ -24,8 +25,29 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
     "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "com.trama.app",
+    "productName": "Trama",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "recursos/**",
+      "package.json",
+      "node_modules/**",
+      "!node_modules/electron-builder/**",
+      "!node_modules/electron/**"
+    ],
+    "win": {
+      "target": "portable"
+    }
   }
 }
