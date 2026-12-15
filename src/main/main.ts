@@ -153,12 +153,19 @@ function vizinhos(id: string) {
   const ids = new Set(quadro.conexoes.flatMap(c => (c.de === id ? [c.para] : c.para === id ? [c.de] : [])));
   return quadro.nos.filter(n => ids.has(n.id));
 }
+const NOME_TIPO: Record<NoSalvo['tipo'], string> = { agente: 'agente', nota: 'nota', terminal: 'terminal' };
 function achar(id: string, tipo: NoSalvo['tipo'], nome: unknown) {
-  const opcoes = vizinhos(id).filter(n => n.tipo === tipo);
-  const achados = opcoes.filter(n => n.nome.toLowerCase() === String(nome).trim().toLowerCase());
-  if (achados.length === 1) return achados[0]!;
-  const lista = opcoes.map(n => `"${n.nome}"`).join(', ') || 'nenhum';
-  throw new ErroDeUso(achados.length ? `Há mais de um nó chamado "${nome}".` : `"${nome}" não está conectado a você. Conectados: ${lista}.`);
+  const todos = vizinhos(id);
+  const achados = todos.filter(n => n.nome.toLowerCase() === String(nome).trim().toLowerCase());
+  const doTipo = achados.filter(n => n.tipo === tipo);
+  if (doTipo.length === 1) return doTipo[0]!;
+  if (doTipo.length > 1) throw new ErroDeUso(`Há mais de um nó chamado "${nome}".`);
+  if (achados.length) {
+    const tipos = [...new Set(achados.map(n => NOME_TIPO[n.tipo]))].join(' e ');
+    throw new ErroDeUso(`"${nome}" está conectado a você, mas como ${tipos}, não ${NOME_TIPO[tipo]}.`);
+  }
+  const lista = todos.map(n => `"${n.nome}"`).join(', ') || 'nenhum';
+  throw new ErroDeUso(`"${nome}" não está conectado a você. Conectados: ${lista}.`);
 }
 async function aguardar(p: Pedido) {
   await mensageiro.aguardar(p, ESPERA_MAXIMA);
