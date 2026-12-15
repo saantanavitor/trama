@@ -51,4 +51,6 @@ export interface ApiTrama {
   aoMudarNota(f: (id: string, texto: string) => void): () => void;
   aoMudarQuadro(f: (workspace: string, m: Mudanca) => void): () => void;
   aoTrocar(f: (t: Troca) => void): () => void;
+  /** O usuário clicou numa notificação de que um agente pediu atenção. */
+  aoIrPara(f: (workspace: string, id: string) => void): () => void;
 }

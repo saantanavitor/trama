@@ -28,5 +28,6 @@ const api: ApiTrama = {
   aoMudarNota: ouvir('nota'),
   aoMudarQuadro: ouvir('quadro'),
   aoTrocar: ouvir('troca'),
+  aoIrPara: ouvir('irPara'),
 };
 contextBridge.exposeInMainWorld('trama', api);

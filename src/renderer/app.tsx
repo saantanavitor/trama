@@ -31,6 +31,8 @@ function App({ inicial }: { inicial: Panorama }) {
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const [alvo, setAlvo] = useState<{ workspace: string; id: string } | null>(null);
   useEffect(() => window.trama.aoMudarPanorama(setPanorama), []);
+  const irPara = (workspace: string, id: string) => { setPanorama(p => ({ ...p, atual: workspace })); setAlvo({ workspace, id }); };
+  useEffect(() => window.trama.aoIrPara(irPara), []);
 
   const { atual } = panorama;
   useEffect(() => {
@@ -51,7 +53,7 @@ function App({ inicial }: { inicial: Panorama }) {
   const agentes = panorama.workspaces.find(w => w.nome === atual)?.agentes ?? [];
   return (
     <div className="app">
-      <Lateral panorama={panorama} aoEscolher={escolher} aoIrPara={(workspace, id) => { escolher(workspace); setAlvo({ workspace, id }); }} />
+      <Lateral panorama={panorama} aoEscolher={escolher} aoIrPara={irPara} />
       {aberto?.nome === atual
         ? <ReactFlowProvider key={atual}><Canvas workspace={atual} inicial={aberto.quadro} trocasIniciais={aberto.trocas} alvo={alvo?.workspace === atual ? alvo : null} agentes={agentes} /></ReactFlowProvider>
         : <main />}

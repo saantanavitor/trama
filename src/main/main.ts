@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, screen, shell, type Rectangle } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, screen, shell, type Rectangle } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -29,6 +29,7 @@ for (const d of [BIN, PAPEIS]) mkdirSync(d, { recursive: true });
 /** Freio para um agente que saia criando outros sem parar. */
 const MAXIMO_AGENTES = 12;
 app.setPath('userData', join(CASA, 'electron'));
+app.setAppUserModelId('Trama'); // sem isso o Windows não mostra as notificações nativas do app empacotado como portable
 
 /** A ferramenta Bash do Claude aceita até 2 min por padrão; voltamos antes disso. */
 const ESPERA_MAXIMA = 100_000;
@@ -88,8 +89,30 @@ const terminais = new Terminais(BIN, () => url,
   (id, d) => enviar('dados', id, d),
   aoFechar);
 
+/** Avisa fora do app quando um agente trava esperando aprovação, mesmo com a janela em segundo plano. */
+function notificarAtencao(id: string) {
+  const n = no(id), w = ws.dono(id);
+  if (!n || !w || !Notification.isSupported()) return;
+  const notificacao = new Notification({
+    title: `${n.nome} precisa de você`,
+    body: `Esperando sua aprovação no workspace "${w.nome}".`,
+  });
+  notificacao.on('click', () => {
+    if (janela && !janela.isDestroyed()) {
+      if (janela.isMinimized()) janela.restore();
+      janela.show();
+      janela.focus();
+    }
+    enviar('irPara', w.nome, id);
+  });
+  notificacao.show();
+}
 const mensageiro: Mensageiro = new Mensageiro({
-  mudouEstado: (id, e) => { enviar('estado', id, e); avisarPanorama(); },
+  mudouEstado: (id, e) => {
+    enviar('estado', id, e);
+    avisarPanorama();
+    if (e === 'atencao') notificarAtencao(id);
+  },
   conversa(p, ativa) {
     let t = trocas.get(p.id);
     if (ativa) trocas.set(p.id, (t = { id: randomUUID(), de: p.de, para: p.para, texto: p.texto, quando: Date.now() }));
