@@ -43,6 +43,7 @@ export function Lateral({ panorama, aoEscolher, aoIrPara }: { panorama: Panorama
     addEventListener('click', fechar); addEventListener('keydown', fechar); addEventListener('blur', fechar);
     return () => { removeEventListener('click', fechar); removeEventListener('keydown', fechar); removeEventListener('blur', fechar); };
   }, [menu]);
+  const tituloDe = (nome: string) => panorama.workspaces.find(w => w.nome === nome)?.titulo ?? nome;
   const emUso = (nome: string) => (panorama.workspaces.find(w => w.nome === nome)?.agentes.length ?? 0) > 0;
 
   return (
@@ -53,8 +54,8 @@ export function Lateral({ panorama, aoEscolher, aoIrPara }: { panorama: Panorama
         {panorama.workspaces.map(w => (
           <li key={w.nome} className={w.nome === panorama.atual ? 'atual' : ''}>
             <div className="linha" onContextMenu={e => { e.preventDefault(); setMenu({ nome: w.nome, x: e.clientX, y: e.clientY }); }}>
-              <button className="workspace" aria-current={w.nome === panorama.atual ? 'page' : undefined} title={w.nome} onClick={() => aoEscolher(w.nome)}>{w.nome}</button>
-              <button className="mais" aria-label={`Opções de ${w.nome}`} title="Opções" onClick={e => {
+              <button className="workspace" aria-current={w.nome === panorama.atual ? 'page' : undefined} title={w.titulo} onClick={() => aoEscolher(w.nome)}>{w.titulo}</button>
+              <button className="mais" aria-label={`Opções de ${w.titulo}`} title="Opções" onClick={e => {
                 e.stopPropagation();
                 const r = e.currentTarget.getBoundingClientRect();
                 setMenu({ nome: w.nome, x: r.left, y: r.bottom + 2 });
@@ -84,12 +85,12 @@ export function Lateral({ panorama, aoEscolher, aoIrPara }: { panorama: Panorama
       )}
       {tarefa?.tipo === 'renomear' && (
         <Dialogo titulo="Renomear workspace" aoFechar={terminar}>
-          <NomeWorkspace rotulo="Nome" botao="Renomear" inicial={tarefa.nome} enviar={n => window.trama.renomearWorkspace(tarefa.nome, n)} aoTerminar={terminar}
-            aviso={emUso(tarefa.nome) ? 'Os agentes serão reiniciados e retomam a conversa.' : undefined} />
+          <NomeWorkspace rotulo="Nome" botao="Renomear" inicial={tituloDe(tarefa.nome)} enviar={n => window.trama.renomearWorkspace(tarefa.nome, n)} aoTerminar={terminar}
+            />
         </Dialogo>
       )}
       {tarefa?.tipo === 'excluir' && (
-        <Dialogo titulo={`Excluir "${tarefa.nome}"?`} aoFechar={terminar}>
+        <Dialogo titulo={`Excluir "${tituloDe(tarefa.nome)}"?`} aoFechar={terminar}>
           <p>A pasta e todos os arquivos dela vão para a Lixeira do Windows.{emUso(tarefa.nome) && ' Os agentes serão encerrados.'}</p>
           {erro && <p className="erro" role="alert">{erro}</p>}
           <div className="botoes">

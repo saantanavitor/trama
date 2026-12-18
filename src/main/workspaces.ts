@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
@@ -71,22 +71,42 @@ export class Workspaces {
       .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
   }
 
-  private validar(desejado: string, menos?: string): string {
-    const nome = desejado.trim().replace(/\s+/g, ' ');
-    if (!nome) throw new Error('Dê um nome ao workspace.');
-    if (nome.length > 60) throw new Error('Use um nome com até 60 caracteres.');
-    if (/[<>:"/\\|?*%\x00-\x1f]/.test(nome)) throw new Error('O nome não pode ter < > : " / \\ | ? * %');
-    if (/^\.|\.$/.test(nome) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(nome)) throw new Error('O Windows não aceita esse nome. Tente outro.');
-    if (this.listar().some(n => n !== menos && n.toLowerCase() === nome.toLowerCase())) throw new Error('Já existe um workspace com esse nome.');
-    return nome;
+  /**
+   * O nome mostrado fica em .trama/nome.txt; a pasta nunca muda depois de criada.
+   * Renomear a pasta faria o Claude tratar o workspace como outro projeto: reiniciaria
+   * os agentes e voltaria a perguntar se pode confiar na pasta.
+   */
+  titulo(nome: string): string {
+    try { return readFileSync(join(this.raiz, nome, '.trama', 'nome.txt'), 'utf8').trim() || nome; } catch { return nome; }
   }
+  private limpar(desejado: string, menos?: string): string {
+    const titulo = desejado.trim().replace(/\s+/g, ' ');
+    if (!titulo) throw new Error('Dê um nome ao workspace.');
+    if (titulo.length > 60) throw new Error('Use um nome com até 60 caracteres.');
+    if (/[\x00-\x1f]/.test(titulo)) throw new Error('O nome não pode ter caracteres de controle.');
+    if (this.listar().some(n => n !== menos && this.titulo(n).toLowerCase() === titulo.toLowerCase())) throw new Error('Já existe um workspace com esse nome.');
+    return titulo;
+  }
+  /** Cria a pasta com um nome aceito pelo Windows, perto do título, e devolve o nome da pasta. */
   criar(desejado: string): string {
-    const nome = this.validar(desejado);
-    mkdirSync(join(this.raiz, nome));
+    const titulo = this.limpar(desejado);
+    let base = titulo.replace(/[<>:"/\\|?*%]/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
+    if (!base || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(base)) base = 'Workspace';
+    const usados = new Set(this.listar().map(n => n.toLowerCase()));
+    let nome = base;
+    for (let i = 2; usados.has(nome.toLowerCase()); i++) nome = `${base} ${i}`;
+    mkdirSync(join(this.raiz, nome, '.trama'), { recursive: true });
+    if (nome !== titulo) writeFileSync(join(this.raiz, nome, '.trama', 'nome.txt'), titulo);
     return nome;
   }
-  /** Valida antes, para não encerrar agentes à toa. */
-  nomeParaRenomear(nome: string, desejado: string) { return this.validar(desejado, nome); }
+  /** Só troca o nome mostrado: a pasta, os agentes e as conversas continuam como estão. */
+  renomear(nome: string, desejado: string) {
+    if (!this.listar().includes(nome)) throw new Error('Esse workspace não existe mais.');
+    const titulo = this.limpar(desejado, nome);
+    mkdirSync(join(this.raiz, nome, '.trama'), { recursive: true });
+    if (titulo === nome) rmSync(join(this.raiz, nome, '.trama', 'nome.txt'), { force: true });
+    else writeFileSync(join(this.raiz, nome, '.trama', 'nome.txt'), titulo);
+  }
 
   /** Grava e esquece um workspace; devolve os ids dos nós dele. */
   fechar(nome: string): string[] {

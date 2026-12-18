@@ -42,10 +42,13 @@ async function foto(nome) {
   writeFileSync(join(saida, `${nome}.png`), Buffer.from(png, 'base64'));
 }
 /** Move as conversas do Claude para onde estariam se a pasta sempre tivesse o nome antigo. */
+/** Move as conversas do Claude junto com a pasta. Devolve false se o caminho for longo demais: o Claude abrevia o nome dessas pastas. */
 function levar(de, para) {
   const dir = p => join(homedir(), '.claude', 'projects', p.replace(/[^a-zA-Z0-9]/g, '-'));
+  if (!existsSync(dir(de))) return false;
   mkdirSync(dir(para), { recursive: true });
   for (const f of readdirSync(dir(de)).filter(f => f.endsWith('.jsonl'))) renameSync(join(dir(de), f), join(dir(para), f));
+  return true;
 }
 const no = nome => pag.locator(`.no[aria-label="${nome}"]`);
 const livre = (nome, timeout = 60000) => pag.waitForFunction(n => document.querySelector(`.no[aria-label="${n}"]`)?.dataset.estado === 'livre', nome, { timeout });
@@ -79,13 +82,13 @@ try {
   assert(existsSync(join(pasta, 'Meu workspace')));
   await pag.click('[aria-label="Opções de Meu workspace"]', { force: true });
   await pag.click('.menu button:has-text("Renomear")');
-  await pag.fill('dialog input', 'a/b');
-  await pag.keyboard.press('Enter');
-  await pag.locator('.erro', { hasText: 'não pode ter' }).waitFor();
+  await pag.fill('dialog input', '   ');
+  assert(await pag.locator('dialog button[type="submit"]').isDisabled(), 'nome em branco deve ser recusado');
   await pag.fill('dialog input', 'Padoca');
   await pag.keyboard.press('Enter');
   await pag.locator('.topo h1', { hasText: 'Padoca' }).waitFor();
   await livre('Orquestrador');
+  assert(existsSync(join(pasta, 'Meu workspace')) && !existsSync(join(pasta, 'Padoca')), 'a pasta não deve mudar');
   await rebatizar('Orquestrador', 'Ana');
   await adicionar('Orquestrador');
   await rebatizar('Orquestrador', 'Beto');
@@ -199,30 +202,40 @@ try {
   // ---- renomear com agentes abertos e excluir o outro
   await pag.click('[aria-label="Opções de Padoca"]', { force: true });
   await pag.click('.menu button:has-text("Renomear")');
+  // Renomear só troca o nome mostrado: nenhum agente reinicia e a pasta continua a mesma.
+  await pag.evaluate(() => {
+    globalThis.estados = [];
+    new MutationObserver(() => document.querySelectorAll('.no').forEach(n => globalThis.estados.push(n.dataset.estado)))
+      .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-estado'] });
+  });
   await pag.fill('dialog input', 'Nova');
   await pag.keyboard.press('Enter');
   await pag.locator('.topo h1', { hasText: 'Nova' }).waitFor({ timeout: 10000 });
+  await pag.locator('.workspace', { hasText: 'Nova' }).waitFor();
+  await pag.waitForTimeout(2500);
   await livre('Ana'); await livre('Beto');
-  assert(existsSync(join(pasta, 'Nova')) && !existsSync(join(pasta, 'Padoca')));
+  assert.deepEqual([...new Set(await pag.evaluate(() => globalThis.estados))].filter(e => e !== 'livre'), [], 'algum agente reiniciou');
+  assert(existsSync(join(pasta, 'Meu workspace')) && !existsSync(join(pasta, 'Nova')) && !existsSync(join(pasta, 'Padoca')));
   if (!falso) {
     await no('Ana').locator('.xterm').click();
     await pag.waitForFunction(() => /391/.test(document.querySelector('.no[aria-label="Ana"] .xterm-rows').innerText), null, { timeout: 15000 });
   }
-  passo('renomeado com agentes abertos, conversa mantida');
+  passo('renomeado sem reiniciar agentes nem mudar a pasta');
 
   // ---- dados de quando o app se chamava Palco
   await pag.waitForTimeout(700);
   await app.close();
-  renameSync(join(pasta, 'Nova', '.trama'), join(pasta, 'Nova', '.palco'));
+  renameSync(join(pasta, 'Meu workspace', '.trama'), join(pasta, 'Meu workspace', '.palco'));
   const antigas = [[pasta, join(dirname(pasta), 'Palco')], [join(saida, 'casa'), join(saida, '.palco')]];
   for (const [nova, antiga] of antigas) renameSync(nova, antiga);
-  if (!falso) levar(join(pasta, 'Nova'), join(dirname(pasta), 'Palco', 'Nova'));
+  const conversasLevadas = !falso && levar(join(pasta, 'Meu workspace'), join(dirname(pasta), 'Palco', 'Meu workspace'));
   ({ app, pag } = await abrirApp());
   await livre('Ana'); await livre('Beto');
   assert(antigas.every(([nova, antiga]) => existsSync(nova) && !existsSync(antiga)));
-  assert(existsSync(join(pasta, 'Nova', '.trama')) && !existsSync(join(pasta, 'Nova', '.palco')));
+  assert(existsSync(join(pasta, 'Meu workspace', '.trama')) && !existsSync(join(pasta, 'Meu workspace', '.palco')));
+  await pag.locator('.workspace', { hasText: 'Nova' }).waitFor(); // o nome mostrado vem junto na migração
   assert.match(await pag.locator('.no-nota textarea').inputValue(), /391/);
-  if (!falso) await pag.waitForFunction(() => /391/.test(document.querySelector('.no[aria-label="Ana"] .xterm-rows').innerText), null, { timeout: 15000 });
+  if (conversasLevadas) await pag.waitForFunction(() => /391/.test(document.querySelector('.no[aria-label="Ana"] .xterm-rows').innerText), null, { timeout: 15000 });
   await foto('13-migrado');
   passo('migração do nome antigo');
   await pag.click('[aria-label="Opções de Ação & café"]', { force: true });

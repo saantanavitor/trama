@@ -89,7 +89,7 @@ function panorama(): Panorama {
   return {
     raiz: ws.raiz, atual,
     workspaces: nomes.map(nome => ({
-      nome,
+      nome, titulo: ws.titulo(nome),
       agentes: (abertos.get(nome)?.quadro.nos ?? []).filter(n => n.tipo === 'agente')
         .map(n => ({ id: n.id, nome: n.nome, cor: n.cor ?? 0, estado: mensageiro.estado(n.id) })),
     })),
@@ -108,7 +108,7 @@ function notificarAtencao(id: string) {
   if (!n || !w || !Notification.isSupported()) return;
   const notificacao = new Notification({
     title: `${n.nome} precisa de você`,
-    body: `Esperando sua aprovação no workspace "${w.nome}".`,
+    body: `Esperando sua aprovação no workspace "${ws.titulo(w.nome)}".`,
   });
   notificacao.on('click', () => {
     if (janela && !janela.isDestroyed()) {
@@ -369,18 +369,8 @@ async function insistir(acao: () => void | Promise<void>) {
     }
   }
 }
-ipcMain.handle('renomearWorkspace', async (_, nome: string, desejado: string) => {
-  let novo: string;
-  try { novo = ws.nomeParaRenomear(nome, desejado); } catch (e) { return (e as Error).message; }
-  if (novo === nome) return null;
-  encerrarNos(ws.fechar(nome));
-  try { await insistir(() => renameSync(join(ws.raiz, nome), join(ws.raiz, novo))); } catch {
-    if (ws.listar().includes(nome)) ws.abrir(nome);
-    return 'O Windows não deixou renomear: algum programa está usando essa pasta.';
-  }
-  levarConversas(join(ws.raiz, nome), join(ws.raiz, novo));
-  if (atual === nome) atual = novo;
-  gravarPreferencias();
+ipcMain.handle('renomearWorkspace', (_, nome: string, desejado: string) => {
+  try { ws.renomear(nome, desejado); } catch (e) { return (e as Error).message; }
   avisarPanorama();
   return null;
 });

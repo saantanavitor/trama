@@ -72,7 +72,8 @@ function ladrilhar(nos: NoTrama[], linhasAtuais: Edge[], largura: number, altura
   return { rets, visao: zoom > 0.995 ? { x: 0, y: 0, zoom: 1 } : { x: (largura - maxX * zoom) / 2, y: (altura - maxY * zoom) / 2, zoom } };
 }
 
-export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
+export function Canvas({ workspace, titulo, inicial, trocasIniciais, alvo, agentes }: {
+  titulo: string;
   workspace: string; inicial: Quadro; trocasIniciais: Troca[]; alvo: { id: string } | null; agentes: { id: string; estado: Estado }[];
 }) {
   const flow = useReactFlow<NoTrama>();
@@ -272,7 +273,7 @@ export function Canvas({ workspace, inicial, trocasIniciais, alvo, agentes }: {
     <Acoes.Provider value={acoes}>
       <main>
         <header className="topo">
-          <h1 title={workspace}>{workspace}</h1>
+          <h1 title={titulo}>{titulo}</h1>
           {nos.length > 0 && <div className="ferramentas">
             <button aria-haspopup="menu" aria-expanded={!!adicionando} onClick={e => {
               e.stopPropagation();

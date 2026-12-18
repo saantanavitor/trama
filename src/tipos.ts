@@ -24,7 +24,7 @@ export interface Quadro {
   visao?: { x: number; y: number; zoom: number };
 }
 
-export interface ResumoWorkspace { nome: string; agentes: { id: string; nome: string; cor: number; estado: Estado }[] }
+export interface ResumoWorkspace { nome: string; titulo: string; agentes: { id: string; nome: string; cor: number; estado: Estado }[] }
 /** Um pedido de um agente a outro, com a resposta quando chega. */
 export interface Troca { id: string; de: string; para: string; texto: string; quando: number; resposta?: string; falhou?: boolean }
 export interface Panorama { raiz: string; atual: string | null; workspaces: ResumoWorkspace[] }
