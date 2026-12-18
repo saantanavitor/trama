@@ -1,3 +1,5 @@
+<p align="center"><img src="icone/icone.png" width="128" alt="Ícone do Trama"></p>
+
 ![Licença MIT](https://img.shields.io/badge/licença-MIT-blue) ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6) ![Node](https://img.shields.io/badge/node-22%2B-339933)
 
 # Trama

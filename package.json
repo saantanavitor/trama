@@ -47,7 +47,8 @@
       "!node_modules/electron/**"
     ],
     "win": {
-      "target": "portable"
+      "target": "portable",
+      "icon": "icone/icone.ico"
     }
   }
 }

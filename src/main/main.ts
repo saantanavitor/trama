@@ -419,7 +419,7 @@ else {
     const cabe = r && screen.getAllDisplays().some(({ workArea: a }) =>
       r.x + r.width / 2 > a.x && r.x + r.width / 2 < a.x + a.width && r.y >= a.y - 10 && r.y < a.y + a.height - 60);
     janela = new BrowserWindow({
-      show: false, width: 1500, height: 940, ...(cabe ? r : {}), minWidth: 820, minHeight: 520, title: 'Trama',
+      show: false, width: 1500, height: 940, ...(cabe ? r : {}), minWidth: 820, minHeight: 520, title: 'Trama', icon: join(RECURSOS, 'icone.png'),
       backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1c1f' : '#e4e5e8',
       titleBarStyle: 'hidden', titleBarOverlay: barra(),
       webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: oculto },
