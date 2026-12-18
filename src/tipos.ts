@@ -46,6 +46,7 @@ export interface ApiTrama {
   lerNota(id: string): Promise<string>;
   escreverNota(id: string, texto: string): void;
   copiar(texto: string): void;
+  areaDeTransferencia(): Promise<{ texto: string; imagem: boolean }>;
   aoReceber(f: (id: string, dados: string) => void): () => void;
   aoMudarEstado(f: (id: string, estado: Estado) => void): () => void;
   aoMudarNota(f: (id: string, texto: string) => void): () => void;

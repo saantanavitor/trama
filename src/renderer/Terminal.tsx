@@ -40,6 +40,17 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
     term.loadAddon(ajuste);
     term.open(el);
     corrigirMouseComZoom(term);
+    // OSC 52: o Claude seleciona com o próprio mouse e pede ao terminal para copiar ("copied N chars").
+    // O texto vem em base64 de UTF-8; decodificar como bytes soltos estragaria os acentos.
+    term.parser.registerOscHandler(52, dados => {
+      const b64 = dados.slice(dados.indexOf(';') + 1);
+      if (!b64 || b64 === '?') return true; // pedido de leitura: não entregamos a área de transferência
+      try {
+        const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+        window.trama.copiar(new TextDecoder().decode(bytes));
+      } catch { /* sequência malformada: ignora */ }
+      return true;
+    });
     ajuste.fit();
 
     term.attachCustomKeyEventHandler(e => {
@@ -48,7 +59,11 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
         if (e.type === 'keydown') { window.trama.copiar(term.getSelection()); term.clearSelection(); }
         return false;
       }
-      if (e.ctrlKey && !e.altKey && letra === 'v') return false; // decide no evento "paste" abaixo: texto cola normal, imagem vira Alt+V pro Claude Code
+      if (e.ctrlKey && !e.altKey && !e.shiftKey && letra === 'v') {
+        e.preventDefault(); // o colar do navegador não vê imagens; quem decide é o processo principal
+        if (e.type === 'keydown') colar();
+        return false;
+      }
       if (e.key === 'Enter' && e.shiftKey) { // nova linha no Claude Code
         e.preventDefault();
         if (e.type === 'keydown') window.trama.digitar(id, '\x1b\r');
@@ -57,18 +72,12 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
       return true;
     });
 
-    // No Windows, o Claude Code usa Alt+V (não Ctrl+V) pra colar imagem — Ctrl+V quase sempre
-    // está ocupado colando texto em qualquer terminal, então ele evita esse conflito de propósito.
-    // Com uma imagem na área de transferência (sem texto), traduzimos Ctrl+V pra Alt+V: mandamos
-    // a mesma sequência de bytes (ESC + "v", o jeito padrão de um terminal codificar Alt+tecla)
-    // pro Claude Code, que então lê a imagem da área de transferência sozinho.
-    const textareaDoTermo = () => el.querySelector<HTMLTextAreaElement>('textarea.xterm-helper-textarea');
-    const aoColar = (e: ClipboardEvent) => {
-      if (e.clipboardData?.getData('text/plain')) return; // tem texto: deixa o xterm colar normalmente
-      e.preventDefault();
-      window.trama.digitar(id, '\x1bv');
-    };
-    textareaDoTermo()?.addEventListener('paste', aoColar);
+    // No Windows, o Claude Code cola imagens com Alt+V (ESC + "v" no terminal).
+    // Ctrl+V cola o texto da área de transferência e, se só houver imagem, vira Alt+V.
+    const colar = () => void window.trama.areaDeTransferencia().then(({ texto, imagem }) => {
+      if (texto) term.paste(texto);
+      else if (imagem) window.trama.digitar(id, '\x1bv');
+    });
 
     // O que chega antes da resposta de abrir() já está incluído no histórico.
     let vivo = true, pronto = false;
@@ -90,8 +99,7 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
     obs.observe(el);
     return () => {
       vivo = false; parar(); obs.disconnect(); cancelAnimationFrame(quadro);
-      textareaDoTermo()?.removeEventListener('paste', aoColar);
-      term.dispose();
+        term.dispose();
     };
   }, [id]);
   return (

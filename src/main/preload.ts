@@ -23,6 +23,7 @@ const api: ApiTrama = {
   lerNota: id => ipcRenderer.invoke('lerNota', id),
   escreverNota: (id, t) => ipcRenderer.send('escreverNota', id, t),
   copiar: t => ipcRenderer.send('copiar', t),
+  areaDeTransferencia: () => ipcRenderer.invoke('areaDeTransferencia'),
   aoReceber: ouvir('dados'),
   aoMudarEstado: ouvir('estado'),
   aoMudarNota: ouvir('nota'),

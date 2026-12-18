@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, screen, shell, type Rectangle } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Mudanca, NoSalvo, Panorama, Quadro, Troca } from '../tipos.ts';
@@ -42,14 +42,19 @@ const ARQ_INSTRUCOES = join(CASA, 'instrucoes.md');
 const CLI = join(RECURSOS, 'trama.mjs').replaceAll('\\', '/');
 // chcp: o cmd lê o .cmd na página de código do console, e o caminho pode ter acento.
 writeFileSync(join(BIN, 'trama.cmd'), `@chcp 65001 >nul\r\n@node "${CLI}" %*\r\n`);
+for (const velho of ['palco', 'palco.cmd']) rmSync(join(BIN, velho), { force: true });
 writeFileSync(join(BIN, 'trama'), `#!/bin/sh\nexec node "${CLI}" "$@"\n`, { mode: 0o755 });
 writeFileSync(ARQ_INSTRUCOES, readFileSync(join(RECURSOS, 'instrucoes.md')));
 const gancho = [{ hooks: [{ type: 'command', command: `node "${CLI}" hook`, timeout: 10 }] }];
 writeFileSync(ARQ_AJUSTES, JSON.stringify({
   permissions: {
+    // O orquestrador manda e a equipe executa: o modo automático aprova o que é rotina
+    // e só barra o que parece arriscado, em vez de parar a cada comando esperando o usuário.
+    defaultMode: 'auto',
     allow: ['Bash(trama:*)', 'PowerShell(trama:*)'],
     // As skills do Maestri descrevem um canvas parecido e o agente as confunde com o Trama, onde não funcionam.
-    deny: ['', '-chat', '-computer', '-manager', '-portal', '-portal-devices', '-routines', '-workspace'].map(s => `Skill(maestri${s})`),
+    // Subagentes internos não aparecem no canvas; ajudantes são criados com trama create agent.
+    deny: ['Agent', 'Task', ...['', '-chat', '-computer', '-manager', '-portal', '-portal-devices', '-routines', '-workspace'].map(s => `Skill(maestri${s})`)],
   },
   hooks: Object.fromEntries(['SessionStart', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Notification'].map(e => [e, gancho])),
 }, null, 2));
@@ -148,7 +153,9 @@ function abrir(n: NoSalvo, colunas: number, linhas: number) {
     const sessao = w.sessoes[n.id];
     const extras = process.env.TRAMA_ARGS_CLAUDE ?? ''; // usado pelos testes
     const instrucoes = join(PAPEIS, `${n.id}.md`);
-    writeFileSync(instrucoes, readFileSync(ARQ_INSTRUCOES, 'utf8') + (n.papel ? `\n## Seu papel: ${n.nome}\n\n${n.papel}\n` : ''));
+    // O papel do orquestrador fica salvo no quadro; versões antigas dele são trocadas pela atual.
+    const papel = !n.criadoPor && n.papel?.startsWith('Você coordena o trabalho deste workspace') ? PAPEL_ORQUESTRADOR : n.papel;
+    writeFileSync(instrucoes, readFileSync(ARQ_INSTRUCOES, 'utf8') + (papel ? `\n## Seu papel: ${n.nome}\n\n${papel}\n` : ''));
     comando = `claude ${extras} --settings "${ARQ_AJUSTES}" --append-system-prompt-file "${instrucoes}" `
       + (sessao && /^[\w-]+$/.test(sessao) ? `--resume ${sessao}` : `--session-id ${randomUUID()}`);
     mensageiro.encerrou(n.id);
@@ -395,6 +402,7 @@ ipcMain.on('redimensionar', (_, id: string, c: number, l: number) => terminais.r
 ipcMain.handle('lerNota', (_, id: string) => ws.lerNota(id));
 ipcMain.on('escreverNota', (_, id: string, t: string) => ws.escreverNota(id, t));
 ipcMain.on('copiar', (_, t: string) => clipboard.writeText(t));
+ipcMain.handle('areaDeTransferencia', async () => ({ texto: await clipboard.readText(), imagem: await clipboard.has('image/png') }));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
