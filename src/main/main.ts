@@ -1,5 +1,5 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, screen, shell, type Rectangle } from 'electron';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -42,8 +42,18 @@ app.setAppUserModelId(ID_DO_APP);
 function registrarAtalhos() {
   const exe = process.env.PORTABLE_EXECUTABLE_FILE;
   if (process.platform !== 'win32' || !app.isPackaged || !exe) return;
-  const opcoes = { target: exe, icon: exe, iconIndex: 0, appUserModelId: ID_DO_APP, description: 'Trama' };
   try {
+    // O Windows guarda o ícone pelo caminho do arquivo e não percebe quando o desenho muda. Cada desenho
+    // ganha um arquivo com nome próprio (o hash), e os atalhos passam a apontar para ele.
+    const ico = readFileSync(join(RECURSOS, 'icone.ico'));
+    const pasta = join(dirname(exe), 'icones');
+    const icone = join(pasta, `trama-${createHash('sha1').update(ico).digest('hex').slice(0, 10)}.ico`);
+    if (!existsSync(icone)) {
+      rmSync(pasta, { recursive: true, force: true });
+      mkdirSync(pasta, { recursive: true });
+      writeFileSync(icone, ico);
+    }
+    const opcoes = { target: exe, icon: icone, iconIndex: 0, appUserModelId: ID_DO_APP, description: 'Trama' };
     const menu = join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Trama.lnk');
     shell.writeShortcutLink(menu, existsSync(menu) ? 'replace' : 'create', opcoes);
     const mesa = join(app.getPath('desktop'), 'Trama.lnk');
