@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Mudanca, NoSalvo, Panorama, Quadro, Troca } from '../tipos.ts';
 import { marca, Mensageiro, type Pedido } from './mensageiro.ts';
-import { NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
+import { INICIO_PAPEL_ORQUESTRADOR, NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
 import { ErroDeUso, iniciarServidor } from './servidor.ts';
 import { Terminais } from './terminais.ts';
 import { gravar, lerJson, levarConversas, migrarPasta, Workspaces } from './workspaces.ts';
@@ -37,6 +37,7 @@ const ESPERA_MAXIMA = 100_000;
 // ---------- arquivos ----------
 const ARQ_APP = join(CASA, 'app.json');
 const ARQ_AJUSTES = join(CASA, 'claude-settings.json');
+const ARQ_AJUSTES_ORQUESTRADOR = join(CASA, 'claude-settings-orquestrador.json');
 const ARQ_INSTRUCOES = join(CASA, 'instrucoes.md');
 
 const CLI = join(RECURSOS, 'trama.mjs').replaceAll('\\', '/');
@@ -46,18 +47,23 @@ for (const velho of ['palco', 'palco.cmd']) rmSync(join(BIN, velho), { force: tr
 writeFileSync(join(BIN, 'trama'), `#!/bin/sh\nexec node "${CLI}" "$@"\n`, { mode: 0o755 });
 writeFileSync(ARQ_INSTRUCOES, readFileSync(join(RECURSOS, 'instrucoes.md')));
 const gancho = [{ hooks: [{ type: 'command', command: `node "${CLI}" hook`, timeout: 10 }] }];
-writeFileSync(ARQ_AJUSTES, JSON.stringify({
-  permissions: {
-    // O orquestrador manda e a equipe executa: o modo automático aprova o que é rotina
-    // e só barra o que parece arriscado, em vez de parar a cada comando esperando o usuário.
-    defaultMode: 'auto',
-    allow: ['Bash(trama:*)', 'PowerShell(trama:*)'],
-    // As skills do Maestri descrevem um canvas parecido e o agente as confunde com o Trama, onde não funcionam.
-    // Subagentes internos não aparecem no canvas; ajudantes são criados com trama create agent.
-    deny: ['Agent', 'Task', ...['', '-chat', '-computer', '-manager', '-portal', '-portal-devices', '-routines', '-workspace'].map(s => `Skill(maestri${s})`)],
-  },
-  hooks: Object.fromEntries(['SessionStart', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Notification'].map(e => [e, gancho])),
+const permissoes = {
+  // O orquestrador manda e a equipe executa: o modo automático aprova o que é rotina
+  // e só barra o que parece arriscado, em vez de parar a cada comando esperando o usuário.
+  defaultMode: 'auto',
+  allow: ['Bash(trama:*)', 'PowerShell(trama:*)', 'Skill(trama:orquestrar)'],
+  // As skills do Maestri descrevem um canvas parecido e o agente as confunde com o Trama, onde não funcionam.
+  // Subagentes internos não aparecem no canvas; ajudantes são criados com trama create agent.
+  deny: ['Agent', 'Task', ...['', '-chat', '-computer', '-manager', '-portal', '-portal-devices', '-routines', '-workspace'].map(s => `Skill(maestri${s})`)],
+};
+const hooks = Object.fromEntries(['SessionStart', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Notification'].map(e => [e, gancho]));
+writeFileSync(ARQ_AJUSTES, JSON.stringify({ permissions: permissoes, hooks }, null, 2));
+// O orquestrador só coordena: sem ferramentas de editar, o trabalho vai obrigatoriamente para os agentes.
+writeFileSync(ARQ_AJUSTES_ORQUESTRADOR, JSON.stringify({
+  permissions: { ...permissoes, deny: [...permissoes.deny, 'Edit', 'Write', 'NotebookEdit'] }, hooks,
 }, null, 2));
+/** Plugin com a skill trama:orquestrar, carregado nos orquestradores. */
+const PLUGIN = join(RECURSOS, 'plugin');
 
 // ---------- estado ----------
 let janela: BrowserWindow | undefined;
@@ -154,9 +160,11 @@ function abrir(n: NoSalvo, colunas: number, linhas: number) {
     const extras = process.env.TRAMA_ARGS_CLAUDE ?? ''; // usado pelos testes
     const instrucoes = join(PAPEIS, `${n.id}.md`);
     // O papel do orquestrador fica salvo no quadro; versões antigas dele são trocadas pela atual.
-    const papel = !n.criadoPor && n.papel?.startsWith('Você coordena o trabalho deste workspace') ? PAPEL_ORQUESTRADOR : n.papel;
+    const orquestrador = !n.criadoPor && !!n.papel?.startsWith(INICIO_PAPEL_ORQUESTRADOR);
+    const papel = orquestrador ? PAPEL_ORQUESTRADOR : n.papel;
     writeFileSync(instrucoes, readFileSync(ARQ_INSTRUCOES, 'utf8') + (papel ? `\n## Seu papel: ${n.nome}\n\n${papel}\n` : ''));
-    comando = `claude ${extras} --settings "${ARQ_AJUSTES}" --append-system-prompt-file "${instrucoes}" `
+    const ajustes = orquestrador ? `--settings "${ARQ_AJUSTES_ORQUESTRADOR}" --plugin-dir "${PLUGIN}"` : `--settings "${ARQ_AJUSTES}"`;
+    comando = `claude ${extras} ${ajustes} --append-system-prompt-file "${instrucoes}" `
       + (sessao && /^[\w-]+$/.test(sessao) ? `--resume ${sessao}` : `--session-id ${randomUUID()}`);
     mensageiro.encerrou(n.id);
     mensageiro.iniciou(n.id);
