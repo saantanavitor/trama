@@ -20,6 +20,7 @@ export function scriptDeTroca(exe, novo, segundos) {
     '    Copy-Item -LiteralPath $novo -Destination $exe -Force -ErrorAction Stop',
     '    Remove-Item -LiteralPath $novo -Force -ErrorAction SilentlyContinue',
     '    Remove-Item -LiteralPath (Split-Path $novo) -ErrorAction SilentlyContinue',
+    '    Start-Process ie4uinit.exe -ArgumentList "-show" -WindowStyle Hidden -ErrorAction SilentlyContinue',
     '    exit',
     '  } catch { Start-Sleep -Milliseconds 500 }',
     '}',

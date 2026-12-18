@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { instalar, trocarQuandoLiberar } from './recursos/atualizar.mjs';
 
@@ -27,8 +27,10 @@ function instalarNoComputador() {
   if (!process.env.LOCALAPPDATA || !existsSync(pasta)) return;
   const { version } = JSON.parse(readFileSync(join(projetoDir, 'package.json'), 'utf8'));
   const exe = join(pasta, 'Trama.exe');
+  copyFileSync(join(projetoDir, 'icone', 'icone.ico'), join(pasta, 'Trama.ico')); // atalhos antigos apontam para ele
   if (instalar(join(projetoDir, 'release', `Trama ${version}.exe`), exe) === 'instalado') {
     console.log(`Instalado em ${exe}.`);
+    spawnSync('ie4uinit.exe', ['-show']); // o Windows larga o ícone antigo em cache
   } else {
     // Versões antigas do app não sabem se trocar ao fechar; este processo espera por elas.
     trocarQuandoLiberar(exe, 24 * 3600);

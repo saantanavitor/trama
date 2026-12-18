@@ -1,6 +1,6 @@
 import { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, Notification, screen, shell, type Rectangle } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Mudanca, NoSalvo, Panorama, Quadro, Troca } from '../tipos.ts';
@@ -32,7 +32,24 @@ for (const d of [BIN, PAPEIS]) mkdirSync(d, { recursive: true });
 /** Freio para um agente que saia criando outros sem parar. */
 const MAXIMO_AGENTES = 12;
 app.setPath('userData', join(CASA, 'electron'));
-app.setAppUserModelId('Trama'); // sem isso o Windows não mostra as notificações nativas do app empacotado como portable
+// O Windows agrupa a barra de tarefas e as notificações por este ID e guarda o ícone de cada um. O app
+// de desenvolvimento (testes) roda no electron.exe, com o átomo: se usasse o mesmo ID, o átomo vazava
+// para a barra de tarefas do app instalado.
+const ID_DO_APP = app.isPackaged ? 'com.trama.app' : 'com.trama.dev';
+app.setAppUserModelId(ID_DO_APP);
+
+/** Atalhos com o ID e o ícone do exe instalado: é deles que a barra de tarefas tira o ícone do grupo. */
+function registrarAtalhos() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (process.platform !== 'win32' || !app.isPackaged || !exe) return;
+  const opcoes = { target: exe, icon: exe, iconIndex: 0, appUserModelId: ID_DO_APP, description: 'Trama' };
+  try {
+    const menu = join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Trama.lnk');
+    shell.writeShortcutLink(menu, existsSync(menu) ? 'replace' : 'create', opcoes);
+    const mesa = join(app.getPath('desktop'), 'Trama.lnk');
+    if (existsSync(mesa)) shell.writeShortcutLink(mesa, 'replace', opcoes);
+  } catch (e) { console.error('Não foi possível registrar os atalhos:', e); }
+}
 
 /** A ferramenta Bash do Claude aceita até 2 min por padrão; voltamos antes disso. */
 const ESPERA_MAXIMA = 100_000;
@@ -434,6 +451,7 @@ else {
     if (exe) try { trocarQuandoLiberar(exe); } catch (e) { console.error('Não foi possível agendar a atualização:', e); }
   });
   void app.whenReady().then(async () => {
+    registrarAtalhos();
     url = await iniciarServidor(chave => terminais.dono(chave), tratar);
     const oculto = !!process.env.TRAMA_OCULTO; // os testes rodam sem aparecer na tela nem roubar o foco
     const barra = () => (nativeTheme.shouldUseDarkColors
@@ -443,7 +461,7 @@ else {
     const cabe = r && screen.getAllDisplays().some(({ workArea: a }) =>
       r.x + r.width / 2 > a.x && r.x + r.width / 2 < a.x + a.width && r.y >= a.y - 10 && r.y < a.y + a.height - 60);
     janela = new BrowserWindow({
-      show: false, width: 1500, height: 940, ...(cabe ? r : {}), minWidth: 820, minHeight: 520, title: 'Trama', icon: join(RECURSOS, 'icone.png'),
+      show: false, width: 1500, height: 940, ...(cabe ? r : {}), minWidth: 820, minHeight: 520, title: 'Trama', icon: join(RECURSOS, process.platform === 'win32' ? 'icone.ico' : 'icone.png'),
       backgroundColor: nativeTheme.shouldUseDarkColors ? '#1b1c1f' : '#e4e5e8',
       titleBarStyle: 'hidden', titleBarOverlay: barra(),
       webPreferences: { preload: join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false, offscreen: oculto },
