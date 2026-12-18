@@ -1,5 +1,5 @@
 // Gera icone/icone.png (512), recursos/icone.png (256), recursos/icone.ico e icone/icone.ico a partir de
-// icone/icone.svg e, nos tamanhos de 32 px ou menos, de icone/icone-pequeno.svg (ver icone/teia.mjs).
+// icone/icone.svg e, nos tamanhos de 48 px ou menos, de icone/icone-pequeno.svg (ver icone/desenhar.mjs).
 // Uso: npx electron icone/gerar.cjs   (renderiza fora da tela, sem abrir janela)
 const { app, BrowserWindow } = require('electron');
 const { readFileSync, writeFileSync } = require('node:fs');
@@ -12,7 +12,7 @@ app.whenReady().then(async () => {
   const png = {};
   for (const t of [512, 256, 128, 64, 48, 32, 24, 16]) {
     j.setContentSize(t, t);
-    const svg = t <= 32 ? svgPequeno : svgGrande;
+    const svg = t <= 48 ? svgPequeno : svgGrande;
     await j.loadURL('data:text/html,' + encodeURIComponent(`<html><body style="margin:0;background:transparent">${svg.replace('<svg ', `<svg width="${t}" height="${t}" `)}</body></html>`));
     await new Promise(ok => setTimeout(ok, 300));
     png[t] = (await j.webContents.capturePage({ x: 0, y: 0, width: t, height: t })).resize({ width: t, height: t, quality: 'best' }).toPNG();
