@@ -42,6 +42,7 @@ Gera `release/Trama <versão>.exe`. O script cuida sozinho de um bug do empacota
 - Você cria um orquestrador com um clique; ele cria, liga, comanda e encerra agentes sozinho (até 12 por workspace). Um agente só encerra quem ele criou.
 - O orquestrador só coordena: ele abre com a skill `trama:orquestrar` (em `recursos/plugin`), que ensina a planejar, delegar, acompanhar e conferir, e sem as ferramentas de editar arquivos. Todo trabalho vai para os agentes que ele cria.
 - Os agentes rodam no modo automático do Claude Code: comandos de rotina não pedem aprovação.
+- O uso da conta (sessão de 5 horas e semana), com o horário em que cada limite reseta, aparece numa barra no topo da janela e embaixo da caixa de digitação de cada agente. Os números vêm da linha de status do Claude Code (`trama status`).
 - Esperas circulares (A espera B, que espera A) são recusadas.
 - Quando um agente trava esperando sua aprovação, uma notificação nativa do Windows avisa mesmo com a janela em segundo plano — clicar nela leva direto a ele.
 - O comando `trama` já vem liberado nos agentes do Trama; as outras permissões seguem as suas configurações.

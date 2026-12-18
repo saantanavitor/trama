@@ -26,6 +26,8 @@ const api: ApiTrama = {
   areaDeTransferencia: () => ipcRenderer.invoke('areaDeTransferencia'),
   aoReceber: ouvir('dados'),
   aoMudarEstado: ouvir('estado'),
+  uso: () => ipcRenderer.invoke('uso'),
+  aoMudarUso: ouvir('uso'),
   aoMudarNota: ouvir('nota'),
   aoMudarQuadro: ouvir('quadro'),
   aoTrocar: ouvir('troca'),

@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Mudanca, NoSalvo, Panorama, Quadro, Troca } from '../tipos.ts';
 import { marca, Mensageiro, type Pedido } from './mensageiro.ts';
+import { lerLimites, linhaDoTerminal, type Uso } from '../uso.ts';
 import { INICIO_PAPEL_ORQUESTRADOR, NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
 import { ErroDeUso, iniciarServidor } from './servidor.ts';
 import { Terminais } from './terminais.ts';
@@ -57,10 +58,11 @@ const permissoes = {
   deny: ['Agent', 'Task', ...['', '-chat', '-computer', '-manager', '-portal', '-portal-devices', '-routines', '-workspace'].map(s => `Skill(maestri${s})`)],
 };
 const hooks = Object.fromEntries(['SessionStart', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Notification'].map(e => [e, gancho]));
-writeFileSync(ARQ_AJUSTES, JSON.stringify({ permissions: permissoes, hooks }, null, 2));
+const statusLine = { type: 'command', command: `node "${CLI}" status`, padding: 0 };
+writeFileSync(ARQ_AJUSTES, JSON.stringify({ permissions: permissoes, hooks, statusLine }, null, 2));
 // O orquestrador só coordena: sem ferramentas de editar, o trabalho vai obrigatoriamente para os agentes.
 writeFileSync(ARQ_AJUSTES_ORQUESTRADOR, JSON.stringify({
-  permissions: { ...permissoes, deny: [...permissoes.deny, 'Edit', 'Write', 'NotebookEdit'] }, hooks,
+  permissions: { ...permissoes, deny: [...permissoes.deny, 'Edit', 'Write', 'NotebookEdit'] }, hooks, statusLine,
 }, null, 2));
 /** Plugin com a skill trama:orquestrar, carregado nos orquestradores. */
 const PLUGIN = join(RECURSOS, 'plugin');
@@ -259,11 +261,27 @@ function tratarEquipe(id: string, rota: string, c: any): { texto: string } {
   mudarQuadro(id, { removidos: [alvo.id] });
   return { texto: `"${alvo.nome}" foi encerrado.` };
 }
+// ---------- limites de uso da conta ----------
+const ARQ_USO = join(CASA, 'uso.json');
+let uso: Uso | undefined = (() => { try { return JSON.parse(readFileSync(ARQ_USO, 'utf8')); } catch { return undefined; } })();
+let gravarUso: NodeJS.Timeout | undefined;
+ipcMain.handle('uso', () => uso ?? null);
+
 const NOMES_ESTADO = { iniciando: 'iniciando', livre: 'livre', ocupado: 'ocupado', atencao: 'esperando o usuário', encerrado: 'encerrado' };
 
 async function tratar(id: string, rota: string, c: any): Promise<unknown> {
   switch (rota) {
     case '/hook': hook(id, c); return {};
+    case '/status': {
+      const novo = lerLimites(c.rate_limits);
+      if (novo) {
+        uso = novo;
+        enviar('uso', uso);
+        clearTimeout(gravarUso);
+        gravarUso = setTimeout(() => { try { writeFileSync(ARQ_USO, JSON.stringify(uso)); } catch {} }, 2000);
+      }
+      return { texto: uso ? linhaDoTerminal(uso) : '' };
+    }
     case '/list': {
       const linhas = vizinhos(id).map(n =>
         n.tipo === 'agente' ? `- agente "${n.nome}" (${NOMES_ESTADO[mensageiro.estado(n.id)]})`

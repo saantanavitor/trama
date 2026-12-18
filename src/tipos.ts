@@ -1,3 +1,4 @@
+import type { Uso } from './uso.ts';
 export type Estado = 'iniciando' | 'livre' | 'ocupado' | 'atencao' | 'encerrado';
 
 export interface NoSalvo {
@@ -51,6 +52,8 @@ export interface ApiTrama {
   aoMudarEstado(f: (id: string, estado: Estado) => void): () => void;
   aoMudarNota(f: (id: string, texto: string) => void): () => void;
   aoMudarQuadro(f: (workspace: string, m: Mudanca) => void): () => void;
+  uso(): Promise<Uso | null>;
+  aoMudarUso(f: (u: Uso) => void): () => void;
   aoTrocar(f: (t: Troca) => void): () => void;
   /** O usuário clicou numa notificação de que um agente pediu atenção. */
   aoIrPara(f: (workspace: string, id: string) => void): () => void;

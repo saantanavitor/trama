@@ -48,6 +48,11 @@ async function principal() {
     try { await chamar('/hook', JSON.parse(await entrada())); } catch {}
     return;
   }
+  if (comando === 'status') {
+    // Linha de status do Claude Code: recebe os dados da sessão e devolve o texto a mostrar.
+    try { console.log((await chamar('/status', JSON.parse(await entrada()))).texto ?? ''); } catch {}
+    return;
+  }
   if (!TRAMA_URL || !TRAMA_CHAVE) throw new Error('Este comando só funciona dentro de um terminal do Trama.');
   if (comando === 'list') return console.log((await chamar('/list', {})).texto);
   if (comando === 'ask' || comando === 'send') {

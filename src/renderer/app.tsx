@@ -7,6 +7,7 @@ import './estilo.css';
 import type { Panorama, Quadro, Troca } from '../tipos.ts';
 import { Canvas } from './Canvas.tsx';
 import { Lateral } from './Lateral.tsx';
+import { BarraDeUso } from './Uso.tsx';
 
 /** Os agentes rodam fora da interface, então recarregar a tela não interrompe nada. */
 class Protecao extends Component<{ children: ReactNode }, { erro?: Error }> {
@@ -54,6 +55,7 @@ function App({ inicial }: { inicial: Panorama }) {
   return (
     <div className="app">
       <Lateral panorama={panorama} aoEscolher={escolher} aoIrPara={irPara} />
+      <BarraDeUso />
       {aberto?.nome === atual
         ? <ReactFlowProvider key={atual}><Canvas workspace={atual} inicial={aberto.quadro} trocasIniciais={aberto.trocas} alvo={alvo?.workspace === atual ? alvo : null} agentes={agentes} /></ReactFlowProvider>
         : <main />}
