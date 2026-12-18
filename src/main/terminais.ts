@@ -44,7 +44,8 @@ export class Terminais {
     const env = ambienteBase();
     const nomePath = Object.keys(env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
     env[nomePath] = this.bin + delimiter + (env[nomePath] ?? '');
-    Object.assign(env, { TRAMA_URL: this.url(), TRAMA_CHAVE: chave, TERM: 'xterm-256color', COLORTERM: 'truecolor' });
+    Object.assign(env, { TRAMA_URL: this.url(), TRAMA_CHAVE: chave, TERM: 'xterm-256color', COLORTERM: 'truecolor',
+      CLAUDE_CODE_DISABLE_AGENT_VIEW: '1' }); // ver disableAgentView em main.ts
 
     const win = process.platform === 'win32';
     const [arquivo, args]: [string, string | string[]] = opcoes.comando

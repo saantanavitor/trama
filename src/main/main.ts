@@ -78,10 +78,13 @@ const permissoes = {
 };
 const hooks = Object.fromEntries(['SessionStart', 'UserPromptSubmit', 'Stop', 'StopFailure', 'Notification'].map(e => [e, gancho]));
 const statusLine = { type: 'command', command: `node "${CLI}" status`, padding: 0 };
-writeFileSync(ARQ_AJUSTES, JSON.stringify({ permissions: permissoes, hooks, statusLine }, null, 2));
+// No Claude Code, a seta para a esquerda com o campo vazio abre a tela de agentes e manda a conversa para
+// segundo plano: o terminal fica com uma sessão nova e vazia, e o Trama perde o agente. Aqui isso não tem uso.
+const extras = { disableAgentView: true };
+writeFileSync(ARQ_AJUSTES, JSON.stringify({ permissions: permissoes, hooks, statusLine, ...extras }, null, 2));
 // O orquestrador só coordena: sem ferramentas de editar, o trabalho vai obrigatoriamente para os agentes.
 writeFileSync(ARQ_AJUSTES_ORQUESTRADOR, JSON.stringify({
-  permissions: { ...permissoes, deny: [...permissoes.deny, 'Edit', 'Write', 'NotebookEdit'] }, hooks, statusLine,
+  permissions: { ...permissoes, deny: [...permissoes.deny, 'Edit', 'Write', 'NotebookEdit'] }, hooks, statusLine, ...extras,
 }, null, 2));
 /** Plugin com a skill trama:orquestrar, carregado nos orquestradores. */
 const PLUGIN = join(RECURSOS, 'plugin');
