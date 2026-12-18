@@ -32,7 +32,7 @@ Requer Node 22+.
 
     npm run dist
 
-Gera `release/Trama <versão>.exe`. O script cuida sozinho de um bug do empacotador do Windows com caminhos de pasta acentuados — não precisa de nenhum passo manual.
+Gera `release/Trama <versão>.exe`. Se o Trama estiver instalado em `%LOCALAPPDATA%\Programs\Trama`, o build já o atualiza: com o app fechado, na hora; com ele aberto, a versão nova espera em `proxima` e entra no lugar assim que você fechar o app. O script cuida sozinho de um bug do empacotador do Windows com caminhos de pasta acentuados — não precisa de nenhum passo manual.
 
 ## Como funciona
 

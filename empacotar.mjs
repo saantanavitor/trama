@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { instalar, trocarQuandoLiberar } from './recursos/atualizar.mjs';
 
 const projetoDir = process.cwd();
 const temAcento = !/^[\x00-\x7F]*$/.test(projetoDir);
@@ -19,9 +21,25 @@ function escolherLetraLivre() {
   throw new Error('Nenhuma letra de drive livre encontrada para o subst.');
 }
 
+/** Leva o .exe novo para onde o atalho aponta. Com o Trama aberto, ele entra no lugar quando o app fechar. */
+function instalarNoComputador() {
+  const pasta = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Trama');
+  if (!process.env.LOCALAPPDATA || !existsSync(pasta)) return;
+  const { version } = JSON.parse(readFileSync(join(projetoDir, 'package.json'), 'utf8'));
+  const exe = join(pasta, 'Trama.exe');
+  if (instalar(join(projetoDir, 'release', `Trama ${version}.exe`), exe) === 'instalado') {
+    console.log(`Instalado em ${exe}.`);
+  } else {
+    // Versões antigas do app não sabem se trocar ao fechar; este processo espera por elas.
+    trocarQuandoLiberar(exe, 24 * 3600);
+    console.log('O Trama está aberto: a versão nova entra no lugar assim que você fechar o app.');
+  }
+}
+
 if (!temAcento) {
   rodar('npm run build');
   rodar('npx electron-builder');
+  instalarNoComputador();
   process.exit(0);
 }
 
@@ -42,3 +60,4 @@ try {
   console.log(`Desfazendo subst ${drive}`);
   spawnSync('subst', [drive, '/d'], { stdio: 'inherit' });
 }
+instalarNoComputador();

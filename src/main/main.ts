@@ -9,6 +9,8 @@ import { lerLimites, linhaDoTerminal, type Uso } from '../uso.ts';
 import { INICIO_PAPEL_ORQUESTRADOR, NOME_ORQUESTRADOR, PAPEL_ORQUESTRADOR } from '../papeis.ts';
 import { ErroDeUso, iniciarServidor } from './servidor.ts';
 import { Terminais } from './terminais.ts';
+// @ts-ignore: módulo em JavaScript, compartilhado com o empacotamento
+import { trocarQuandoLiberar } from '../../recursos/atualizar.mjs';
 import { gravar, lerJson, levarConversas, migrarPasta, Workspaces } from './workspaces.ts';
 
 const CASA = process.env.TRAMA_HOME ?? join(homedir(), '.trama');
@@ -424,7 +426,13 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (janela?.isMinimized()) janela.restore(); janela?.focus(); });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => { ws.gravarPendentes(); terminais.fecharTodos(); });
+  app.on('will-quit', () => {
+    ws.gravarPendentes();
+    terminais.fecharTodos();
+    // Executável instalado (portable): se há versão nova esperando, ela entra no lugar assim que o app sair.
+    const exe = process.env.PORTABLE_EXECUTABLE_FILE;
+    if (exe) try { trocarQuandoLiberar(exe); } catch (e) { console.error('Não foi possível agendar a atualização:', e); }
+  });
   void app.whenReady().then(async () => {
     url = await iniciarServidor(chave => terminais.dono(chave), tratar);
     const oculto = !!process.env.TRAMA_OCULTO; // os testes rodam sem aparecer na tela nem roubar o foco
