@@ -59,8 +59,10 @@ export function Terminal({ id, aoAbrir }: { id: string; aoAbrir(e: Estado): void
         if (e.type === 'keydown') { window.trama.copiar(term.getSelection()); term.clearSelection(); }
         return false;
       }
-      if (e.ctrlKey && !e.altKey && !e.shiftKey && letra === 'v') {
-        e.preventDefault(); // o colar do navegador não vê imagens; quem decide é o processo principal
+      // Ctrl+V, Ctrl+Shift+V e Shift+Insert: todos pelo mesmo caminho, porque o colar do navegador não vê imagens.
+      // term.paste marca o texto como colagem, e o Claude resume as grandes em [Pasted text #1 +N lines].
+      if ((e.ctrlKey && !e.altKey && letra === 'v') || (e.shiftKey && !e.ctrlKey && e.key === 'Insert')) {
+        e.preventDefault();
         if (e.type === 'keydown') colar();
         return false;
       }
